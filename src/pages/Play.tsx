@@ -94,10 +94,13 @@ export default function Play() {
             flex-direction: column;
             width: 100%;
             height: 100%;
+            position: relative;
         }
         
         #game {
             flex: 1; /* Automatically takes available space */
+            width: 100%;
+            height: 100%;
             position: relative;
         }
 
@@ -107,6 +110,12 @@ export default function Play() {
             width: 100%;
             background-color: #0b0f19;
             transition: height 0.2s;
+        }
+
+        #controls .ejs_virtualGamepad_parent {
+            position: relative !important;
+            bottom: 0 !important;
+            height: 100% !important;
         }
 
         /* Hide the Fast Forward and Slow Motion buttons */
@@ -127,23 +136,23 @@ export default function Play() {
         var EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
         var EJS_virtualGamepad = 'joystick';
         var EJS_adUrl = '';
-        
+
         var adjustControls = function() {
-            var gamepad = document.querySelector('.ejs_virtualGamepad');
+            var gamepad = document.querySelector('.ejs_virtualGamepad_parent');
             if (!gamepad) return;
             
             var controls = document.getElementById('controls');
+            var gameDiv = document.getElementById('game');
             // If the screen is taller than it is wide (portrait mobile)
             if (window.innerHeight > window.innerWidth) {
                 // Reserve 40% of the screen height for controls
-                controls.style.height = '45%';
+                controls.style.height = '40%';
                 if (gamepad.parentNode !== controls) {
                     controls.appendChild(gamepad);
                 }
             } else {
                 // Landscape or desktop
                 controls.style.height = '0';
-                var gameDiv = document.getElementById('game');
                 if (gamepad.parentNode !== gameDiv) {
                     gameDiv.appendChild(gamepad);
                 }
@@ -153,22 +162,16 @@ export default function Play() {
         };
 
         window.addEventListener('resize', adjustControls);
-
+        
         var EJS_onGameStart = function() {
             setTimeout(function() {
-                var gamepad = document.querySelector('.ejs_virtualGamepad');
+                var gamepad = document.querySelector('.ejs_virtualGamepad_parent');
                 if (gamepad && window.getComputedStyle(gamepad).display !== 'none') {
                     
-                    gamepad.style.position = 'absolute';
-                    gamepad.style.top = '0';
-                    gamepad.style.left = '0';
-                    gamepad.style.width = '100%';
-                    gamepad.style.height = '100%';
-                    
-                    adjustControls(); // Initialize position
+                    adjustControls();
                     
                     // Forcefully hide any button that contains text "Répido", "Lento", "Fast", "Slow"
-                    var buttons = document.querySelectorAll('.ejs_virtualGamepad div, .ejs_virtualGamepad button');
+                    var buttons = document.querySelectorAll('.ejs_virtualGamepad_parent div, .ejs_virtualGamepad_parent button, .ejs_virtualGamepad div');
                     buttons.forEach(function(btn) {
                         var text = (btn.innerText || '').toLowerCase();
                         if (text.includes('rápido') || text.includes('lento') || text.includes('fast') || text.includes('slow')) {
