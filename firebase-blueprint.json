@@ -1,0 +1,34 @@
+{
+  "entities": {
+    "Game": {
+      "title": "Game",
+      "description": "A SNES Game ROM.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "romUrl": { "type": "string" }
+      },
+      "required": ["title", "romUrl"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "App settings.",
+      "type": "object",
+      "properties": {
+        "password": { "type": "string" }
+      },
+      "required": ["password"]
+    }
+  },
+  "firestore": {
+    "games": {
+      "schema": "Game",
+      "description": "List of games."
+    },
+    "settings": {
+      "schema": "Settings",
+      "description": "System settings like password."
+    }
+  }
+}
