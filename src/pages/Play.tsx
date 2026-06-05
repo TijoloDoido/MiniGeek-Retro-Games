@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Game } from '../types';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Volume2, VolumeX } from 'lucide-react';
 
 export default function Play() {
   const { id } = useParams<{ id: string }>();
   const [game, setGame] = useState<Game | null>(null);
   const [error, setError] = useState('');
+  const [isMuted, setIsMuted] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -22,6 +24,21 @@ export default function Play() {
       setError(err.message);
     });
   }, [id]);
+
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (iframeRef.current && iframeRef.current.contentWindow) {
+      const ejs = (iframeRef.current.contentWindow as any).EJS_emulator;
+      if (ejs) {
+        if (nextMuted) {
+          ejs.setVolume(0);
+        } else {
+          ejs.setVolume(0.5); // Default volume
+        }
+      }
+    }
+  };
 
   const coreToExt: Record<string, string> = {
     'snes': 'sfc',
@@ -185,24 +202,34 @@ export default function Play() {
         <div className="relative group w-full flex justify-center">
           <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000 max-w-[800px]"></div>
           <div className="relative bg-black w-full max-w-[800px] aspect-[4/3] rounded-xl overflow-hidden shadow-2xl border border-slate-800">
-            <iframe srcDoc={srcDoc} className="w-full h-full bg-black border-none" allowFullScreen allow="autoplay; fullscreen; gamepad"></iframe>
+            <iframe ref={iframeRef} srcDoc={srcDoc} className="w-full h-full bg-black border-none" allowFullScreen allow="autoplay; fullscreen; gamepad"></iframe>
           </div>
         </div>
 
-        <div className="mt-8 flex gap-8">
-          <div className="text-center">
-             <div className="text-xs text-slate-500 uppercase tracking-widest mb-1 font-bold">Current Game</div>
-             <div className="text-lg font-bold text-white max-w-[300px] truncate">{game.title}</div>
+        <div className="mt-8 w-full max-w-[800px] flex flex-col md:flex-row items-center justify-between gap-6 bg-slate-900/50 p-6 rounded-xl border border-slate-800/50">
+          <div className="flex items-center gap-6">
+            <div className="text-center md:text-left">
+               <div className="text-xs text-slate-500 uppercase tracking-widest mb-1 font-bold">Current Game</div>
+               <div className="text-lg font-bold text-white max-w-[200px] sm:max-w-[300px] truncate">{game.title}</div>
+            </div>
+            <div className="w-px h-10 bg-slate-800 hidden md:block"></div>
+            <div className="text-center md:text-left hidden md:block">
+               <div className="text-xs text-slate-500 uppercase tracking-widest mb-1 font-bold">Status</div>
+               <div className="text-lg font-mono text-green-400">ONLINE</div>
+            </div>
           </div>
-          <div className="w-px h-10 bg-slate-800"></div>
-          <div className="text-center">
-             <div className="text-xs text-slate-500 uppercase tracking-widest mb-1 font-bold">Status</div>
-             <div className="text-lg font-mono text-green-400">ONLINE</div>
-          </div>
+          
+          <button 
+            onClick={toggleMute}
+            className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all ${isMuted ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700'}`}
+          >
+            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+            <span>{isMuted ? 'Áudio Desabilitado' : 'Desabilitar Áudio'}</span>
+          </button>
         </div>
 
-        <p className="text-xs text-slate-500 mt-12 text-center max-w-md italic pb-8">
-          Pode demorar alguns segundos para que o arquivo seja baixado e extraído remotamente pelo servidor na primeira viagem.
+        <p className="text-xs text-slate-500 mt-8 text-center max-w-lg italic pb-8">
+          Nota sobre performance: Se o jogo estiver lento no mobile, tente desabilitar o áudio. Nos consoles retrô, não é possível separar a "música de fundo" dos "efeitos sonoros", portanto todo o som será desligado para poupar processamento.
         </p>
       </div>
     </div>
