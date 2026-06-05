@@ -71,11 +71,57 @@ export default function Play() {
     <title>Emulator</title>
     <style>
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: black; overflow: hidden; }
-        #game { width: 100%; height: 100%; }
+        
+        #emulator-wrapper {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #game {
+            flex: 1; /* Game takes available space */
+            position: relative;
+        }
+
+        #controls {
+            height: 0; /* Auto-expand when gamepad is moved */
+            position: relative;
+            width: 100%;
+        }
+
+        /* 1) Hide the Fast Forward and Slow Motion buttons */
+        .b_speed_fast, .b_speed_slow {
+            display: none !important;
+        }
+
+        /* 2) Change D-Pad appearance from Cross to Analog Circle */
+        .b_dpad svg path, .b_left_dpad svg path, .b_right_dpad svg path {
+            display: none !important; /* Hide original cross paths */
+        }
+        
+        .b_dpad::after, .b_left_dpad::after, .b_right_dpad::after {
+            content: '';
+            position: absolute;
+            top: 25%; left: 25%; width: 50%; height: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5), 0 4px 6px rgba(0,0,0,0.3);
+            pointer-events: none; /* Let touches pass through */
+        }
+        
+        .b_dpad, .b_left_dpad, .b_right_dpad {
+            background: rgba(255, 255, 255, 0.05); /* Outer circle boundary */
+            border-radius: 50%;
+        }
     </style>
 </head>
 <body>
-    <div id="game"></div>
+    <div id="emulator-wrapper">
+        <div id="game"></div>
+        <div id="controls"></div>
+    </div>
     <script>
         var EJS_player = '#game';
         var EJS_gameUrl = '${gameUrl}';
@@ -83,6 +129,29 @@ export default function Play() {
         var EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
         var EJS_virtualGamepad = 'joystick';
         var EJS_adUrl = '';
+        
+        // 3) Move the virtual gamepad overlay into the #controls div
+        // This ensures the gamepad gets its own dedicated space beneath the game screen on mobile
+        var EJS_onGameStart = function() {
+            setTimeout(function() {
+                var gamepad = document.querySelector('.ejs_virtualGamepad');
+                if (gamepad && window.getComputedStyle(gamepad).display !== 'none') {
+                    var controls = document.getElementById('controls');
+                    // Allocate space for controls so game screen scales up properly
+                    controls.style.height = '280px'; 
+                    controls.appendChild(gamepad);
+                    
+                    gamepad.style.position = 'absolute';
+                    gamepad.style.top = '0';
+                    gamepad.style.left = '0';
+                    gamepad.style.width = '100%';
+                    gamepad.style.height = '100%';
+                    
+                    // Trigger a resize to force the emulator canvas to adjust its aspect ratio inside #game
+                    window.dispatchEvent(new Event('resize'));
+                }
+            }, 1500); // slight delay to ensure EmulatorJS has generated the DOM
+        };
 
         // Monkey patch navigation WakeLock to prevent errors in iframe
         if (navigator.wakeLock) {

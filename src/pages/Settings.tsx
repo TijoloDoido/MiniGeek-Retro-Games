@@ -55,10 +55,13 @@ export default function Settings() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSystemPassword.trim()) return;
-    await updateDoc(doc(db, 'settings', 'auth'), { password: newSystemPassword.trim() });
-    setNewSystemPassword('');
-    setIsEditingSettings(false);
-    alert('Senha atualizada com sucesso!');
+    try {
+      await updateDoc(doc(db, 'settings', 'auth'), { password: newSystemPassword.trim() });
+      setNewSystemPassword('');
+      setIsEditingSettings(false);
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleSaveGame = async (e: React.FormEvent) => {
@@ -78,8 +81,10 @@ export default function Settings() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Tem certeza?')) {
+    try {
       await deleteDoc(doc(db, 'games', id));
+    } catch (e) {
+      console.error("Failed to delete game", e);
     }
   };
 
