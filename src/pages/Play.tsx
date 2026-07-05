@@ -40,15 +40,6 @@ export default function Play() {
     }
   };
 
-  const coreToExt: Record<string, string> = {
-    'snes': 'sfc',
-    'nes': 'nes',
-    'gba': 'gba',
-    'gb': 'gb',
-    'n64': 'z64',
-    'segaMD': 'md',
-    'psx': 'iso'
-  };
   const coreToEjs: Record<string, string> = {
     'snes': 'snes9x',
     'nes': 'fceumm',
@@ -77,132 +68,7 @@ export default function Play() {
   }
 
   const c = game.core || 'snes';
-  const ext = coreToExt[c] || 'sfc';
-  const gameUrl = `${window.location.origin}/api/rom/game.${ext}?url=${encodeURIComponent(game.romUrl)}`;
-  
-  const srcDoc = `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>Emulator</title>
-    <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #000; overflow: hidden; }
-        
-        #emulator-wrapper {
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            height: 100%;
-            position: relative;
-        }
-        
-        #game {
-            flex: 1; /* Automatically takes available space */
-            width: 100%;
-            height: 100%;
-            position: relative;
-        }
-
-        #controls {
-            height: 0; /* Auto-expand when gamepad is moved */
-            position: relative;
-            width: 100%;
-            background-color: #0b0f19;
-            transition: height 0.2s;
-        }
-
-        #controls .ejs_virtualGamepad_parent {
-            position: relative !important;
-            bottom: 0 !important;
-            height: 100% !important;
-        }
-
-        /* Hide the Fast Forward and Slow Motion buttons */
-        .b_speed_fast, .b_speed_slow, .b_fast_forward, .b_slow_motion, .b_quick_save, .b_quick_load {
-            display: none !important;
-        }
-    </style>
-</head>
-<body>
-    <div id="emulator-wrapper">
-        <div id="game"></div>
-        <div id="controls"></div>
-    </div>
-    <script>
-        var EJS_player = '#game';
-        var EJS_gameUrl = '${gameUrl}';
-        var EJS_core = '${coreToEjs[c] || 'snes9x'}';
-        var EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-        var EJS_virtualGamepad = 'joystick';
-        var EJS_adUrl = '';
-
-        var adjustControls = function() {
-            var gamepad = document.querySelector('.ejs_virtualGamepad_parent');
-            if (!gamepad) return;
-            
-            var controls = document.getElementById('controls');
-            var gameDiv = document.getElementById('game');
-            // If the screen is taller than it is wide (portrait mobile)
-            if (window.innerHeight > window.innerWidth) {
-                // Reserve 40% of the screen height for controls
-                controls.style.height = '40%';
-                if (gamepad.parentNode !== controls) {
-                    controls.appendChild(gamepad);
-                }
-            } else {
-                // Landscape or desktop
-                controls.style.height = '0';
-                if (gamepad.parentNode !== gameDiv) {
-                    gameDiv.appendChild(gamepad);
-                }
-            }
-            // Trigger emulator resize recalculation
-            window.dispatchEvent(new Event('resize'));
-        };
-
-        window.addEventListener('resize', adjustControls);
-        
-        var EJS_onGameStart = function() {
-            setTimeout(function() {
-                var gamepad = document.querySelector('.ejs_virtualGamepad_parent');
-                if (gamepad && window.getComputedStyle(gamepad).display !== 'none') {
-                    
-                    adjustControls();
-                    
-                    // Forcefully hide any button that contains text "Répido", "Lento", "Fast", "Slow"
-                    var buttons = document.querySelectorAll('.ejs_virtualGamepad_parent div, .ejs_virtualGamepad_parent button, .ejs_virtualGamepad div');
-                    buttons.forEach(function(btn) {
-                        var text = (btn.innerText || '').toLowerCase();
-                        if (text.includes('rápido') || text.includes('lento') || text.includes('fast') || text.includes('slow')) {
-                            btn.style.display = 'none';
-                        }
-                    });
-                }
-            }, 1000); 
-        };
-
-        // Monkey patch navigation WakeLock to prevent errors in iframe
-        if (navigator.wakeLock) {
-            const originalRequest = navigator.wakeLock.request.bind(navigator.wakeLock);
-            navigator.wakeLock.request = async (type) => {
-                try {
-                return await originalRequest(type);
-                } catch (e) {
-                console.warn('WakeLock ignored:', e);
-                return { release: async () => {} };
-                }
-            };
-        } else {
-            navigator.wakeLock = {
-                request: async () => ({ release: async () => {} })
-            };
-        }
-    </script>
-    <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
-</body>
-</html>
-  `;
+  const iframeSrc = `/emulator.html?core=${coreToEjs[c] || 'snes9x'}&gameUrl=${encodeURIComponent(game.romUrl)}`;
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center min-h-[calc(100vh-8rem)] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-800/50 to-transparent animate-in fade-in duration-500 -m-4 sm:-m-8 p-4 sm:p-8">
@@ -239,7 +105,6 @@ export default function Play() {
             <span>{isMuted ? 'Áudio Desabilitado' : 'Desabilitar Áudio'}</span>
           </button>
         </div>
-
         <p className="text-xs text-slate-500 mt-8 text-center max-w-lg italic pb-8">
           Nota sobre performance: Se o jogo estiver lento no mobile, tente desabilitar o áudio. Nos consoles retrô, não é possível separar a "música de fundo" dos "efeitos sonoros", portanto todo o som será desligado para poupar processamento.
         </p>
