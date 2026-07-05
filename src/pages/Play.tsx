@@ -78,7 +78,7 @@ export default function Play() {
 
   const c = game.core || 'snes';
   const ext = coreToExt[c] || 'sfc';
-  const gameUrl = `/api/rom/game.${ext}?url=${encodeURIComponent(game.romUrl)}`;
+  const gameUrl = `${window.location.origin}/api/rom/game.${ext}?url=${encodeURIComponent(game.romUrl)}`;
   
   const srcDoc = `
 <!DOCTYPE html>
@@ -214,7 +214,7 @@ export default function Play() {
         <div className="relative group w-full flex justify-center">
           <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000 max-w-[800px]"></div>
           <div className="relative bg-black w-full max-w-[800px] h-[75vh] md:h-auto md:aspect-[4/3] rounded-xl overflow-hidden shadow-2xl border border-slate-800">
-            <iframe ref={iframeRef} srcDoc={srcDoc} className="w-full h-full bg-black border-none" allowFullScreen allow="autoplay; fullscreen; gamepad"></iframe>
+            <iframe ref={iframeRef} src={iframeSrc} className="w-full h-full bg-black border-none" allowFullScreen allow="autoplay; fullscreen; gamepad"></iframe>
           </div>
         </div>
 

@@ -4,37 +4,57 @@
     <meta charset="utf-8">
     <title>Emulator</title>
     <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: black; overflow: hidden; }
-        #game { width: 100%; height: 100%; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #000; overflow: hidden; }
+        #emulator-wrapper { display: flex; flex-direction: column; width: 100%; height: 100%; position: relative; }
+        #game { flex: 1; width: 100%; height: 100%; position: relative; }
+        #controls { height: 0; position: relative; width: 100%; background-color: #0b0f19; transition: height 0.2s; }
+        #controls .ejs_virtualGamepad_parent { position: relative !important; bottom: 0 !important; height: 100% !important; }
+        .b_speed_fast, .b_speed_slow, .b_fast_forward, .b_slow_motion, .b_quick_save, .b_quick_load { display: none !important; }
     </style>
 </head>
 <body>
-    <div id="game"></div>
+    <div id="emulator-wrapper">
+        <div id="game"></div>
+        <div id="controls"></div>
+    </div>
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         var EJS_player = '#game';
-        var EJS_gameUrl = urlParams.get('url');
-        var EJS_core = urlParams.get('core');
+        var EJS_gameUrl = urlParams.get('gameUrl');
+        var EJS_core = urlParams.get('core') || 'snes9x';
         var EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
         var EJS_virtualGamepad = 'joystick';
-        var EJS_DEBUG_XX = true; // For debug logs if needed
         var EJS_adUrl = '';
-        
-        // Monkey patch navigation WakeLock to prevent errors in iframe
+        var adjustControls = function() {
+            var gamepad = document.querySelector('.ejs_virtualGamepad_parent');
+            if (!gamepad) return;
+            var controls = document.getElementById('controls');
+            var gameDiv = document.getElementById('game');
+            if (window.innerHeight > window.innerWidth) {
+                controls.style.height = '40%';
+                if (gamepad.parentNode !== controls) controls.appendChild(gamepad);
+            } else {
+                controls.style.height = '0';
+                if (gamepad.parentNode !== gameDiv) gameDiv.appendChild(gamepad);
+            }
+            window.dispatchEvent(new Event('resize'));
+        };
+        window.addEventListener('resize', adjustControls);
+        var EJS_onGameStart = function() {
+            setTimeout(function() {
+                var gamepad = document.querySelector('.ejs_virtualGamepad_parent');
+                if (gamepad && window.getComputedStyle(gamepad).display !== 'none') {
+                    adjustControls();
+                }
+            }, 1000); 
+        };
         if (navigator.wakeLock) {
             const originalRequest = navigator.wakeLock.request.bind(navigator.wakeLock);
             navigator.wakeLock.request = async (type) => {
-                try {
-                return await originalRequest(type);
-                } catch (e) {
-                console.warn('WakeLock ignored:', e);
-                return { release: async () => {} };
-                }
+                try { return await originalRequest(type); } catch (e) { return { release: async () => {} }; }
             };
         } else {
-            navigator.wakeLock = {
-                request: async () => ({ release: async () => {} })
-            };
+            navigator.wakeLock = { request: async () => ({ release: async () => {} }) };
         }
     </script>
     <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
